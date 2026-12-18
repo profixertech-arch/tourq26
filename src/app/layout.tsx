@@ -33,8 +33,8 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 // Safety net: on-demand revalidation (revalidatePath("/", "layout")) covers site-setting
-// edits, but this bounds staleness to an hour even if that call is ever missed.
-export const revalidate = 3600;
+// edits, but this bounds staleness to a day even if that call is ever missed.
+export const revalidate = 86400;
 
 export const viewport: Viewport = {
   width: "device-width",
