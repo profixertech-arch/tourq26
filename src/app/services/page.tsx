@@ -2,7 +2,7 @@ import { makeHubPage } from "@/components/cms/EntityHubPage";
 
 // Safety net: on-demand revalidation covers CMS/entity edits, but this bounds staleness
 // to an hour even if a revalidatePath call is ever missed.
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 const hub = makeHubPage({
   kind: "SERVICE",

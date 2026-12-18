@@ -16,7 +16,7 @@ import { getFreebieExtraProseParagraphs } from "@/data/freebie-page-extra-prose"
 export const dynamicParams = false;
 // Safety net: on-demand revalidation covers CMS/site-setting edits, but this bounds
 // staleness to an hour even if a revalidatePath call is ever missed.
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 export async function generateStaticParams() {
   return freebies.map((f) => ({ slug: f.slug }));

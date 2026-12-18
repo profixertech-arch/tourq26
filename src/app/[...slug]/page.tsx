@@ -7,7 +7,7 @@ import { CmsPageView, cmsPageMetadata, findPublishedPage } from "@/components/cm
 // routes elsewhere in src/app always win; this only sees otherwise-unmatched URLs.
 // pagePathError() in src/lib/cms/pages.ts stops editors from choosing paths this can't serve.
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 /** Only slug-shaped segments can be CMS paths; skip the DB for scanner noise like /wp-login.php. */
 const SEGMENT_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
