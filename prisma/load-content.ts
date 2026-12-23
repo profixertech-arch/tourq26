@@ -5,7 +5,7 @@
  *   npx tsx prisma/load-content.ts --section blog --draft    # load as drafts to review first
  *   npx tsx prisma/load-content.ts --section blog --dry      # validate only, no DB writes
  *   npx tsx prisma/load-content.ts --section solutions       # anything that exists is skipped; add --force to overwrite
- *   npx tsx prisma/load-content.ts --section industries      # same options as solutions; also: services
+ *   npx tsx prisma/load-content.ts --section industries      # same options as solutions; also: services, technologies
  *   npx tsx prisma/load-content.ts --section casestudies     # always isIllustrative = true
  *   npx tsx prisma/load-content.ts --section testimonials    # real quotes only (prisma/content/testimonials.ts)
  *   ... --only build-erp,build-pos                           # limit to specific slugs (solutions, industries, services)
@@ -60,6 +60,7 @@ const ENTITY_SECTIONS = {
   solutions: { dir: "solutions", pathPrefix: "/solutions/", type: "SOLUTION", model: "solution", label: "Solution" },
   industries: { dir: "industries", pathPrefix: "/industries/", type: "INDUSTRY", model: "industry", label: "Industry" },
   services: { dir: "services", pathPrefix: "/services/", type: "SERVICE", model: "service", label: "Service" },
+  technologies: { dir: "technologies", pathPrefix: "/technologies/", type: "TECHNOLOGY", model: "technology", label: "Technology" },
 } as const;
 
 /** Assembles an entity entry into CMS blocks: hero, takeaways, sections, feature grid, process, FAQ, CTA. */
@@ -157,9 +158,9 @@ async function loadTestimonials() {
 
 async function main() {
   if (section === "blog") await loadBlog();
-  else if (section === "solutions" || section === "industries" || section === "services") await loadEntityPages(section);
+  else if (section === "solutions" || section === "industries" || section === "services" || section === "technologies") await loadEntityPages(section);
   else if (section === "casestudies") await loadCaseStudies();
   else if (section === "testimonials") await loadTestimonials();
-  else throw new Error(`Unknown --section "${section}" (supported: blog, solutions, industries, services, casestudies, testimonials)`);
+  else throw new Error(`Unknown --section "${section}" (supported: blog, solutions, industries, services, technologies, casestudies, testimonials)`);
 }
 main().finally(() => prisma.$disconnect());
