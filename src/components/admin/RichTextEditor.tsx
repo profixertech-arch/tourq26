@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react";
 import { QuillEditor } from "@/components/admin/QuillEditor";
+import { TableDialog } from "@/components/admin/TableDialog";
 import { ImageUploadField, type ImageMeta } from "@/components/admin/ImageUploadField";
 
 export type RichTextEditorProps = {
@@ -12,10 +13,11 @@ export type RichTextEditorProps = {
   minHeight?: string;
 };
 
-/** The slice of the Quill 1.x API the image dialog needs. */
+/** The slice of the Quill 1.x API the image and table dialogs need. */
 type QuillLike = {
   getSelection(focus?: boolean): { index: number; length: number } | null;
   getContents(index: number, length: number): { ops?: { insert?: unknown; attributes?: Record<string, unknown> }[] };
+  getIndex(blot: unknown): number;
   insertEmbed(index: number, type: string, value: string, source: string): void;
   formatText(index: number, length: number, formats: Record<string, string | false>, source: string): void;
   deleteText(index: number, length: number, source: string): void;
@@ -42,6 +44,7 @@ export function RichTextEditor({
 }: RichTextEditorProps) {
   const quillRef = useRef<QuillLike | null>(null);
   const [image, setImage] = useState<ImageDraft | null>(null);
+  const [table, setTable] = useState<{ html: string; index: number; replace: boolean } | null>(null);
 
   const modules = useMemo(
     () => ({
@@ -52,11 +55,16 @@ export function RichTextEditor({
           [{ list: "ordered" }, { list: "bullet" }],
           [{ indent: "-1" }, { indent: "+1" }],
           ["blockquote", "code-block"],
-          ["link", "image"],
+          ["link", "image", "table"],
           [{ align: [] }],
           ["clean"],
         ],
         handlers: {
+          table: () => {
+            const quill = quillRef.current;
+            if (!quill) return;
+            setTable({ html: "", index: quill.getSelection(true)?.index ?? 0, replace: false });
+          },
           // Replaces Quill's default (which inlines the file as base64) with the media-library
           // dialog: upload / pick from library / paste a URL, plus alt text and title.
           image: () => {
@@ -80,6 +88,28 @@ export function RichTextEditor({
     [],
   );
 
+  /** Replaces or inserts the table block; `null` removes it. */
+  const saveTable = (html: string | null) => {
+    const quill = quillRef.current;
+    if (!quill || !table) return;
+    if (table.replace) quill.deleteText(table.index, 1, "user");
+    if (html !== null) {
+      quill.insertEmbed(table.index, "table", html, "user");
+      quill.setSelection(table.index + 1, 0, "silent");
+    }
+    setTable(null);
+  };
+
+  /** Clicking a table in the editor opens it for editing. */
+  const editClickedTable = async (target: EventTarget) => {
+    const node = (target as HTMLElement).closest?.(".ql-editor table");
+    const quill = quillRef.current;
+    if (!node || !quill) return;
+    const Quill = (await import("quill")).default;
+    const blot = (Quill as unknown as { find(n: Node): unknown }).find(node);
+    if (blot) setTable({ html: node.innerHTML, index: quill.getIndex(blot), replace: true });
+  };
+
   const insertImage = () => {
     const quill = quillRef.current;
     const url = image?.url.trim();
@@ -100,6 +130,7 @@ export function RichTextEditor({
     <div
       className="admin-quill-editor overflow-hidden rounded-lg border border-border bg-surface/50"
       style={{ minHeight }}
+      onClick={(e) => void editClickedTable(e.target)}
     >
       <QuillEditor
         value={value}
@@ -111,6 +142,15 @@ export function RichTextEditor({
           quillRef.current = quill as QuillLike;
         }}
       />
+
+      {table ? (
+        <TableDialog
+          html={table.html}
+          onSave={saveTable}
+          onRemove={table.replace ? () => saveTable(null) : undefined}
+          onClose={() => setTable(null)}
+        />
+      ) : null}
 
       <Dialog open={image !== null} onClose={() => setImage(null)} className="relative z-50">
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" aria-hidden />
