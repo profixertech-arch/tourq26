@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import MegaMenuPanel from "@/components/MegaMenuPanel";
 import type { NavLink, NavMegaMenus } from "@/lib/nav-content";
+import { RESOURCE_GROUPS, groupNavItems } from "@/lib/nav-groups";
 
 /**
  * Sticky marketing nav (DESIGN.md → nav-bar).
@@ -68,6 +70,9 @@ export default function Header({
   const wasMobileOpen = useRef(false);
   /** True while a desktop menu was opened by hover, so the follow-up click doesn't close it. */
   const openedByHover = useRef(false);
+
+  const groupsFor = (href: string) =>
+    href === "/blog" ? RESOURCE_GROUPS : groupNavItems(href, megaMenus[href] ?? []);
 
   // Close everything on navigation (state adjustment during render, no effect needed).
   if (pathname !== lastPath) {
@@ -195,11 +200,11 @@ export default function Header({
         </Link>
 
         {/* Desktop links */}
-        <nav className="hidden min-w-0 flex-1 justify-center lg:flex" aria-label="Primary">
-          <ul className="flex items-center gap-0.5 xl:gap-1">
+        <nav className="hidden h-full min-w-0 flex-1 justify-center lg:flex" aria-label="Primary">
+          <ul className="flex h-full items-center gap-0.5 xl:gap-1">
             {navLinks.map((link) => {
-              const items = megaMenus[link.href] ?? [];
-              const hasMenu = items.length > 0;
+              const groups = groupsFor(link.href);
+              const hasMenu = groups.length > 0;
               const active = isLinkActive(pathname, link.href);
               const isOpen = openMenu === link.href;
               const menuId = `nav-menu-${link.href.replace(/[^a-z0-9]/gi, "")}`;
@@ -229,11 +234,11 @@ export default function Header({
                 );
               }
 
-              const columns = items.length > 6;
               return (
                 <li
                   key={link.href}
-                  className="relative"
+                  // Not positioned on purpose: the panel spans the header, not this item.
+                  className="flex h-full items-center"
                   onMouseEnter={() => {
                     cancelClose();
                     if (openMenu !== link.href) openedByHover.current = true;
@@ -281,56 +286,20 @@ export default function Header({
 
                   <div
                     id={menuId}
-                    className={`absolute left-1/2 top-full z-50 -translate-x-1/2 pt-3 transition-[opacity,transform,visibility] duration-200 ease-out ${
+                    className={`absolute inset-x-0 top-full z-50 transition-[opacity,transform,visibility] duration-200 ease-out ${
                       isOpen
                         ? "visible translate-y-0 opacity-100"
                         : "invisible -translate-y-1 opacity-0 pointer-events-none"
                     }`}
                   >
-                    <div
-                      className={`overflow-hidden rounded-[var(--radius-lg)] border shadow-[0_24px_60px_-20px_rgba(0,0,0,0.35)] ${
-                        columns ? "w-[580px]" : "w-[300px]"
-                      }`}
-                      style={{
-                        backgroundColor: "var(--app-surface)",
-                        borderColor: "rgba(0,0,0,0.08)",
-                        color: "var(--app-fg)",
-                      }}
-                    >
-                      <div className="h-[2px]" style={{ backgroundImage: "var(--brand-gradient)" }} />
-                      <div className="p-3">
-                        <p className="mono-eyebrow px-2.5 pb-2 pt-1 text-[var(--app-muted-fg)]">
-                          {link.label}
-                        </p>
-                        <ul className={columns ? "grid grid-cols-2 gap-x-2" : "flex flex-col"}>
-                          {items.map((item) => {
-                            const itemActive = isLinkActive(pathname, item.href);
-                            return (
-                              <li key={item.href}>
-                                <Link
-                                  href={item.href}
-                                  aria-current={itemActive ? "page" : undefined}
-                                  className={`group/item flex items-center justify-between gap-3 rounded-[var(--radius-md)] px-2.5 py-2 text-[13.5px] transition-colors hover:bg-[var(--app-muted)] hover:text-[var(--app-fg)] focus-visible:bg-[var(--app-muted)] ${
-                                    itemActive ? "bg-[var(--app-muted)] text-[var(--app-fg)]" : "text-[var(--app-muted-fg)]"
-                                  }`}
-                                >
-                                  <span className="truncate">{item.label}</span>
-                                  <ArrowRight className="shrink-0 -translate-x-1 opacity-0 transition-all duration-150 group-hover/item:translate-x-0 group-hover/item:opacity-100" />
-                                </Link>
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      </div>
-                      <Link
+                    <div className="container-page pt-1">
+                      <MegaMenuPanel
+                        id={menuId}
+                        label={link.href === "/blog" ? "articles" : link.label}
                         href={link.href}
-                        className="mono-button flex items-center justify-between border-t px-5 py-3.5 text-[12px] transition-colors hover:bg-[var(--app-muted)]"
-                        style={{ borderColor: "rgba(0,0,0,0.06)" }}
-                        {...externalProps(link)}
-                      >
-                        View all {link.label}
-                        <ArrowRight />
-                      </Link>
+                        groups={groups}
+                        isActive={(href) => isLinkActive(pathname, href)}
+                      />
                     </div>
                   </div>
                 </li>
@@ -396,8 +365,8 @@ export default function Header({
         <nav className="flex-1 overflow-y-auto px-4 py-4 sm:px-6" aria-label="Mobile primary">
           <ul className="flex flex-col divide-y divide-white/[0.06]">
             {navLinks.map((link) => {
-              const items = megaMenus[link.href] ?? [];
-              const hasMenu = items.length > 0;
+              const groups = groupsFor(link.href);
+              const hasMenu = groups.length > 0;
               const active = isLinkActive(pathname, link.href);
               const expanded = mobileSection === link.href;
               const sectionId = `m-nav-${link.href.replace(/[^a-z0-9]/gi, "")}`;
@@ -428,18 +397,25 @@ export default function Header({
                       >
                         <div className="overflow-hidden">
                           <ul className="flex flex-col gap-0.5 pb-4 pl-3">
-                            {items.map((item) => (
-                              <li key={item.href}>
-                                <Link
-                                  href={item.href}
-                                  tabIndex={expanded ? undefined : -1}
-                                  onClick={() => setMobileOpen(false)}
-                                  className={`block rounded-[var(--radius-md)] px-3 py-2.5 text-[15px] transition-colors hover:bg-white/5 hover:text-white ${
-                                    isLinkActive(pathname, item.href) ? "bg-white/5 text-white" : "text-white/65"
-                                  }`}
-                                >
-                                  {item.label}
-                                </Link>
+                            {groups.map((group) => (
+                              <li key={group.title}>
+                                <p className="mono-eyebrow px-3 pb-1 pt-3 text-white/40">{group.title}</p>
+                                <ul>
+                                  {group.items.map((item) => (
+                                    <li key={item.href}>
+                                      <Link
+                                        href={item.href}
+                                        tabIndex={expanded ? undefined : -1}
+                                        onClick={() => setMobileOpen(false)}
+                                        className={`block rounded-[var(--radius-md)] px-3 py-2.5 text-[15px] transition-colors hover:bg-white/5 hover:text-white ${
+                                          isLinkActive(pathname, item.href) ? "bg-white/5 text-white" : "text-white/65"
+                                        }`}
+                                      >
+                                        {item.label}
+                                      </Link>
+                                    </li>
+                                  ))}
+                                </ul>
                               </li>
                             ))}
                             <li>
@@ -449,7 +425,7 @@ export default function Header({
                                 onClick={() => setMobileOpen(false)}
                                 className="mono-button mt-1 inline-flex items-center gap-2 px-3 py-2.5 text-[12px] text-[var(--brand-accent)]"
                               >
-                                View all {link.label}
+                                View all {link.href === "/blog" ? "articles" : link.label}
                                 <ArrowRight />
                               </Link>
                             </li>
