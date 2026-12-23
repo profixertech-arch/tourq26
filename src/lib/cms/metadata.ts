@@ -89,6 +89,15 @@ function firstBlockText(page: PageWithSeo): string | undefined {
   return undefined;
 }
 
+/** Meta description: the editor's, else the page's own copy, else a plain line so none ships empty. */
+function pageDescription(page: PageWithSeo, siteName = "Torq Studio"): string {
+  const text = page.seo?.metaDescription || page.excerpt || firstBlockText(page);
+  return (
+    fitDescription(text) ??
+    `${page.title} at ${siteName}: see related work and book a free 30-minute consultation with our engineers.`
+  );
+}
+
 function pageDates(page: PageWithSeo) {
   return {
     published: (page.publishedAt ?? page.createdAt).toISOString(),
@@ -112,8 +121,7 @@ export function buildPageMetadata(
   const seo = page.seo;
   const rawTitle = seo?.metaTitle || page.title;
   const title = seoTitle(rawTitle, siteName);
-  // Editors often skip the meta description; fall back to the page's own copy rather than ship none.
-  const description = fitDescription(seo?.metaDescription || page.excerpt || firstBlockText(page));
+  const description = pageDescription(page, siteName);
   const canonical = seo?.canonical || `${siteUrl.replace(/\/$/, "")}${page.path}`;
   const index = seo?.robotsIndex ?? page.status === "PUBLISHED";
   const follow = seo?.robotsFollow ?? true;
@@ -171,7 +179,7 @@ export function buildPageJsonLd(page: PageWithSeo, siteUrl: string, siteName: st
   const schemas: Record<string, unknown>[] = [];
   // Entity name, not the SEO <title> (which can carry a "| Site" suffix or a long marketing line).
   const name = page.title;
-  const description = fitDescription(page.seo?.metaDescription || page.excerpt || firstBlockText(page)) ?? "";
+  const description = pageDescription(page, siteName);
   const dates = pageDates(page);
   // Article / WebPage rich results want an image; fall back to the site's share image.
   const image = page.seo?.ogImageUrl || DEFAULT_OG_IMAGE.url;

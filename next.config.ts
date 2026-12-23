@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { buildCsp } from "./src/lib/csp";
+import { RETIRED_PATHS } from "./src/lib/cms/paths";
 
 const nextConfig: NextConfig = {
   // pdf-parse pulls in pdfjs-dist, which resolves a worker script path at runtime for a
@@ -11,8 +12,8 @@ const nextConfig: NextConfig = {
   // see src/lib/redirects.ts + the enforcement point in src/proxy.ts.
   async redirects() {
     return [
-      // The Mumbai location page was retired; keep any inbound links and indexed URL working.
-      { source: "/locations/software-development-company-mumbai", destination: "/locations", permanent: true },
+      // Retired pages: keep inbound links and indexed URLs working.
+      ...Object.entries(RETIRED_PATHS).map(([source, destination]) => ({ source, destination, permanent: true })),
       // Canonical host (matches content `siteUrl`). Requires `www.torqstudio.com` as a domain in Vercel with valid SSL.
       {
         source: "/:path*",

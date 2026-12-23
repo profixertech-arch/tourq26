@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
-import type { PageType, WorkflowStatus } from "@prisma/client";
+import type { WorkflowStatus } from "@prisma/client";
 import { withAdmin } from "@/lib/with-admin";
 import { clientErrorMessage, jsonError } from "@/lib/api-response";
 import { parseBlocks } from "@/lib/cms/blocks";
@@ -14,44 +13,10 @@ import {
   type UpsertPageInput,
 } from "@/lib/cms/pages";
 import { logActivity } from "@/lib/activity-log";
-import { submitToIndexNow } from "@/lib/indexnow";
+import { afterPageChange } from "@/lib/cms/after-page-change";
 import { recordPageMove } from "@/lib/redirects";
 
 type Ctx = { params: Promise<{ id: string }> };
-
-/** Hub routes whose entity cards depend on which pages of that type are published. */
-const HUB_FOR_TYPE: Partial<Record<PageType, string>> = {
-  SERVICE: "/services",
-  SOLUTION: "/solutions",
-  INDUSTRY: "/industries",
-  TECHNOLOGY: "/technologies",
-  LOCATION: "/locations",
-};
-
-/**
- * Refreshes everything a CMS page change can affect. `wasPublic` / `isPublic` describe the page
- * before and after the change; when either is true the URL is (or was) live, so the discovery
- * files are rebuilt and IndexNow is pinged — including on unpublish/delete so engines drop it.
- */
-function afterPageChange(opts: {
-  paths: string[];
-  type: PageType;
-  wasPublic: boolean;
-  isPublic: boolean;
-}) {
-  revalidatePath("/admin/cms/pages");
-  if (!opts.wasPublic && !opts.isPublic) return;
-  const paths = Array.from(new Set(opts.paths.filter(Boolean)));
-  for (const p of paths) revalidatePath(p);
-  const hub = HUB_FOR_TYPE[opts.type];
-  if (hub) revalidatePath(hub);
-  revalidatePath("/sitemap.xml");
-  revalidatePath("/llms.txt");
-  revalidatePath("/llms-full.txt");
-  // Nav mega-menus list published entity pages.
-  revalidatePath("/", "layout");
-  void submitToIndexNow(paths);
-}
 
 export const GET = withAdmin(async (_request: NextRequest, ctx: Ctx) => {
   const { id } = await ctx.params;

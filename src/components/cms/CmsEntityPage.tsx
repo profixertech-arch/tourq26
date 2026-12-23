@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import MarketingHeader from "@/components/MarketingHeader";
 import Footer from "@/components/Footer";
 import JsonLd from "@/components/JsonLd";
@@ -7,6 +7,7 @@ import { BlockRenderer, type BlockVariant } from "@/components/cms/BlockRenderer
 import { RelatedContentSection } from "@/components/marketing/RelatedContentSection";
 import { ProofStrip } from "@/components/marketing/ProofStrip";
 import { StickyMobileCta } from "@/components/marketing/StickyMobileCta";
+import { UNPUBLISHED_FALLBACKS } from "@/lib/cms/paths";
 import { getPublishedPageByPath, getPageBlocks } from "@/lib/cms/pages";
 import { buildPageBreadcrumbs, buildPageJsonLd, buildPageMetadata } from "@/lib/cms/metadata";
 import { getSiteUrl } from "@/lib/site-url";
@@ -34,6 +35,13 @@ export async function findPublishedPage(
     if (opts.tolerateDbError) return null;
     throw err;
   }
+}
+
+/** 404 for a path with no page, or a temporary redirect if site copy is known to link to it. */
+export function missingPage(path: string): never {
+  const fallback = UNPUBLISHED_FALLBACKS[path];
+  if (fallback) redirect(fallback);
+  notFound();
 }
 
 /** Metadata for a CMS page; `fallback` is used when no published page exists. */
@@ -123,6 +131,6 @@ export async function CmsPageView({
 /** CMS-only route: 404s when the page isn't published. */
 export async function CmsEntityPage({ path }: { path: string }) {
   const page = await findPublishedPage(path);
-  if (!page) notFound();
+  if (!page) missingPage(path);
   return <CmsPageView page={page} />;
 }

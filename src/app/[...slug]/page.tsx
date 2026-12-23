@@ -9,6 +9,11 @@ import { CmsPageView, cmsPageMetadata, findPublishedPage } from "@/components/cm
 
 export const revalidate = 86400;
 
+// Required for ISR: without it the route renders on every request. Empty = build each page on first visit.
+export function generateStaticParams() {
+  return [];
+}
+
 /** Only slug-shaped segments can be CMS paths; skip the DB for scanner noise like /wp-login.php. */
 const SEGMENT_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 

@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
 import type { PageType, WorkflowStatus } from "@prisma/client";
 import { withAdmin } from "@/lib/with-admin";
 import { clientErrorMessage, jsonError } from "@/lib/api-response";
 import { parseBlocks } from "@/lib/cms/blocks";
 import { briefInputSchema, createPage, listPages, seoInputSchema } from "@/lib/cms/pages";
 import { logActivity } from "@/lib/activity-log";
+import { afterPageChange } from "@/lib/cms/after-page-change";
 
 export const GET = withAdmin(async (request: NextRequest) => {
   const { searchParams } = new URL(request.url);
@@ -41,7 +41,7 @@ export const POST = withAdmin(async (request: NextRequest) => {
       brief: body.brief != null ? briefInputSchema.parse(body.brief) : undefined,
     });
     void logActivity({ entityType: "cms-page", entityId: page.id, action: "created", summary: `Created CMS page "${page.title}"` });
-    revalidatePath("/admin/cms/pages");
+    afterPageChange({ paths: [page.path], type: page.type, wasPublic: false, isPublic: page.status === "PUBLISHED" });
     return NextResponse.json(page, { status: 201 });
   } catch (e) {
     return jsonError(400, clientErrorMessage(e, "Failed to create page", "cms-pages"));
