@@ -1,6 +1,6 @@
 /**
  * Checks editorial content: word count, heading structure, banned words, unique slugs/keywords.
- *   npx tsx prisma/validate-content.ts [--section blog|solutions|industries|services|casestudies]   (default: blog)
+ *   npx tsx prisma/validate-content.ts [--section blog|solutions|industries|services|technologies|casestudies]   (default: blog)
  */
 import { join } from "node:path";
 import { countWords } from "../src/lib/blog-server";
@@ -58,7 +58,7 @@ function fromEntityPage(e: EntityPageEntry): Normalised {
 }
 
 async function main() {
-  if (!["blog", "solutions", "industries", "services", "casestudies"].includes(section)) throw new Error(`Unknown --section "${section}"`);
+  if (!["blog", "solutions", "industries", "services", "technologies", "casestudies"].includes(section)) throw new Error(`Unknown --section "${section}"`);
   const entries: Normalised[] =
     section === "blog"
       ? (await loadDir<BlogEntry>(join(__dirname, "content/blog"))).map(fromBlog)
