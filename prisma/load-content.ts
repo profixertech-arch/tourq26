@@ -11,6 +11,7 @@
  *   ... --only build-erp,build-pos                           # limit to specific slugs (solutions, industries, services)
  */
 import { join } from "node:path";
+import type { EntityKind } from "@prisma/client";
 import { prisma } from "../src/lib/prisma";
 import { createPage, getPageByPathAnyStatus, updatePage } from "../src/lib/cms/pages";
 import type { CmsBlock } from "../src/lib/cms/blocks";
@@ -61,6 +62,9 @@ const ENTITY_SECTIONS = {
   industries: { dir: "industries", pathPrefix: "/industries/", type: "INDUSTRY", model: "industry", label: "Industry" },
   services: { dir: "services", pathPrefix: "/services/", type: "SERVICE", model: "service", label: "Service" },
   technologies: { dir: "technologies", pathPrefix: "/technologies/", type: "TECHNOLOGY", model: "technology", label: "Technology" },
+  locations: { dir: "locations", pathPrefix: "/locations/", type: "LOCATION", model: "location", label: "Location" },
+  // Standalone page with no entity row: slug "pricing" is served at /pricing.
+  pricing: { dir: "pricing", pathPrefix: "/", type: "PRICING", model: null, label: "Pricing" },
 } as const;
 
 /** Assembles an entity entry into CMS blocks: hero, takeaways, sections, feature grid, process, FAQ, CTA. */
@@ -88,7 +92,7 @@ function entityBlocks(e: EntityPageEntry, kind: string): CmsBlock[] {
  *  overwritten with --force so edits made in Admin are never lost silently. */
 async function loadEntityPages(key: keyof typeof ENTITY_SECTIONS) {
   const cfg = ENTITY_SECTIONS[key];
-  const delegate = prisma[cfg.model] as unknown as {
+  const delegate = (cfg.model ? prisma[cfg.model] : null) as unknown as null | {
     findUnique(a: unknown): Promise<{ id: string; pageId: string | null } | null>;
     update(a: unknown): Promise<unknown>;
   };
@@ -98,8 +102,8 @@ async function loadEntityPages(key: keyof typeof ENTITY_SECTIONS) {
     const path = `${cfg.pathPrefix}${e.slug}`;
     const blocks = entityBlocks(e, key);
     if (dry) { console.log(`ok  ${path}  ${blocks.length} blocks`); continue; }
-    const entity = await delegate.findUnique({ where: { slug: e.slug } });
-    if (!entity) throw new Error(`No ${cfg.label} entity "${e.slug}" — run prisma/seed-cms.ts first`);
+    const entity = delegate ? await delegate.findUnique({ where: { slug: e.slug } }) : null;
+    if (delegate && !entity) throw new Error(`No ${cfg.label} entity "${e.slug}" — run prisma/seed-cms.ts first`);
     const status = draft ? "DRAFT" : "PUBLISHED";
     const seo = { metaTitle: e.metaTitle, metaDescription: e.metaDescription, focusKeyword: e.focusKeyword, breadcrumbLabel: e.name, authorName: DEFAULT_AUTHOR_NAME };
     const brief = { targetKeyword: e.focusKeyword, secondaryKeywords: e.secondaryKeywords, searchIntent: "COMMERCIAL" as const, targetAudience: e.targetAudience, buyerStage: "CONSIDERATION" as const };
@@ -107,12 +111,12 @@ async function loadEntityPages(key: keyof typeof ENTITY_SECTIONS) {
     if (existing && !force) { console.log(`skip  ${path} (exists; use --force to overwrite)`); continue; }
     if (existing) {
       await updatePage(existing.id, { title: e.title, blocks, excerpt: e.metaDescription, status, seo, brief });
-      if (!entity.pageId) await delegate.update({ where: { id: entity.id }, data: { pageId: existing.id } });
+      if (entity && !entity.pageId) await delegate?.update({ where: { id: entity.id }, data: { pageId: existing.id } });
       console.log(`updated  ${path}`);
       continue;
     }
-    const page = await createPage({ title: e.title, slug: e.slug, type: cfg.type, status, path, excerpt: e.metaDescription, blocks, primaryEntityKind: cfg.type, primaryEntityId: entity.id, seo, brief });
-    await delegate.update({ where: { id: entity.id }, data: { pageId: page.id } });
+    const page = await createPage({ title: e.title, slug: e.slug, type: cfg.type, status, path, excerpt: e.metaDescription, blocks, primaryEntityKind: entity ? (cfg.type as EntityKind) : null, primaryEntityId: entity?.id ?? null, seo, brief });
+    if (entity) await delegate?.update({ where: { id: entity.id }, data: { pageId: page.id } });
     console.log(`${draft ? "draft" : "published"}  ${path}`);
   }
 }
@@ -158,9 +162,9 @@ async function loadTestimonials() {
 
 async function main() {
   if (section === "blog") await loadBlog();
-  else if (section === "solutions" || section === "industries" || section === "services" || section === "technologies") await loadEntityPages(section);
+  else if (section === "solutions" || section === "industries" || section === "services" || section === "technologies" || section === "locations" || section === "pricing") await loadEntityPages(section);
   else if (section === "casestudies") await loadCaseStudies();
   else if (section === "testimonials") await loadTestimonials();
-  else throw new Error(`Unknown --section "${section}" (supported: blog, solutions, industries, services, technologies, casestudies, testimonials)`);
+  else throw new Error(`Unknown --section "${section}" (supported: blog, solutions, industries, services, technologies, locations, pricing, casestudies, testimonials)`);
 }
 main().finally(() => prisma.$disconnect());

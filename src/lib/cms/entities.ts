@@ -50,6 +50,19 @@ export const SEED_SERVICES: SeedEntity[] = [
   { slug: "mvp-development", name: "MVP Development" },
   { slug: "data-migration", name: "Data Migration" },
   { slug: "machine-learning-computer-vision", name: "Machine Learning & Computer Vision" },
+  { slug: "dpdp-compliance-services", name: "DPDP Compliance Engineering" },
+  { slug: "whatsapp-automation", name: "WhatsApp Automation" },
+  { slug: "gst-e-invoicing-integration", name: "GST E-Invoicing Integration" },
+  { slug: "ai-app-rescue", name: "AI-Built App Rescue" },
+  { slug: "upi-payment-gateway-integration", name: "UPI & Payment Gateway Integration" },
+  { slug: "tally-integration", name: "Tally Integration" },
+  { slug: "shopify-development", name: "Shopify Development" },
+  { slug: "odoo-zoho-customisation", name: "Odoo & Zoho Customisation" },
+  { slug: "white-label-development", name: "White-Label Development" },
+  { slug: "hire-react-developers", name: "Hire React Developers" },
+  { slug: "hire-flutter-developers", name: "Hire Flutter Developers" },
+  { slug: "hire-node-js-developers", name: "Hire Node.js Developers" },
+  { slug: "hire-python-developers", name: "Hire Python Developers" },
 ];
 
 export const SEED_SOLUTIONS: SeedEntity[] = [
@@ -86,6 +99,16 @@ export const SEED_SOLUTIONS: SeedEntity[] = [
   { slug: "build-applicant-tracking-system", name: "Build Applicant Tracking System" },
   { slug: "build-mobile-commerce-app", name: "Build Mobile Commerce App" },
   { slug: "build-support-ai-copilot", name: "Build Support AI Copilot" },
+  { slug: "build-whatsapp-chatbot", name: "Build WhatsApp Chatbot" },
+  { slug: "build-billing-gst-software", name: "Build Billing & GST Software" },
+  { slug: "build-dealer-distributor-management", name: "Build Dealer & Distributor Management" },
+  { slug: "build-clinic-management-software", name: "Build Clinic Management Software" },
+  { slug: "build-school-management-system", name: "Build School Management System" },
+  { slug: "build-restaurant-management-software", name: "Build Restaurant Management Software" },
+  { slug: "build-real-estate-crm", name: "Build Real Estate CRM" },
+  { slug: "build-field-sales-app", name: "Build Field Sales App" },
+  { slug: "build-loan-management-system", name: "Build Loan Management System" },
+  { slug: "build-food-delivery-app", name: "Build Food Delivery App" },
 ];
 
 export const SEED_INDUSTRIES: SeedEntity[] = [
@@ -159,6 +182,14 @@ export const SEED_LOCATIONS: SeedEntity[] = [
     name: "Surat",
     summary: "Software development for Surat's textile, diamond and trading businesses.",
   },
+  { slug: "software-development-company-mumbai", name: "Mumbai" },
+  { slug: "software-development-company-thane", name: "Thane" },
+  { slug: "software-development-company-navi-mumbai", name: "Navi Mumbai" },
+  { slug: "software-development-company-mira-road", name: "Mira Road" },
+  { slug: "software-development-company-chennai", name: "Chennai" },
+  { slug: "software-development-company-kolkata", name: "Kolkata" },
+  { slug: "software-development-company-jaipur", name: "Jaipur" },
+  { slug: "software-development-company-indore", name: "Indore" },
 ];
 
 export const SEED_TECHNOLOGIES: SeedEntity[] = [

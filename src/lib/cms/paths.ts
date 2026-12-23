@@ -98,9 +98,7 @@ export function pagePathError(path: string): string | null {
 
 /** Deploy-time permanent redirects for removed pages. Their CMS rows may still be published, so
  *  listings must skip them too (next.config.ts builds its redirects from this). */
-export const RETIRED_PATHS: Record<string, string> = {
-  "/locations/software-development-company-mumbai": "/locations",
-};
+export const RETIRED_PATHS: Record<string, string> = {};
 
 /** Linked from page copy but not published yet. Used only when no page exists, so publishing
  *  the page takes over without a code change. */
