@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { sanitizeBlogHtml } from "@/lib/blog-sanitize";
 
 export type QuillEditorProps = {
   value: string;
@@ -18,13 +19,11 @@ type ImageBlot = {
   formats(node: HTMLElement): Record<string, string>;
 };
 
-let imageBlotRegistered = false;
+let blotsRegistered = false;
 
 /** Quill's stock image blot keeps `alt`/`width`/`height` but drops `title` — extend it so an
  *  image's title survives both editing and re-loading saved HTML. */
 function registerImageWithTitle(Quill: typeof import("quill").default) {
-  if (imageBlotRegistered) return;
-  imageBlotRegistered = true;
   const BaseImage = Quill.import("formats/image") as ImageBlot;
   class ImageWithTitle extends BaseImage {
     static formats(node: HTMLElement) {
@@ -40,6 +39,41 @@ function registerImageWithTitle(Quill: typeof import("quill").default) {
     }
   }
   Quill.register(ImageWithTitle as never, true);
+}
+
+/** Quill 1.x has no tables and silently drops them. Keep each `<table>` as one opaque block that
+ *  round-trips its markup; cells are edited in TableDialog. */
+function registerTable(Quill: typeof import("quill").default) {
+  const BlockEmbed = Quill.import("blots/block/embed") as { new (...args: never[]): object; create(value?: string): HTMLElement };
+  class TableBlot extends BlockEmbed {
+    static blotName = "table";
+    static tagName = "TABLE";
+    static create(innerHtml: string) {
+      const node = super.create();
+      // Re-wrapped so the sanitiser sees rows in context; unwrapped again for the blot's own node.
+      node.innerHTML = sanitizeBlogHtml(`<table>${innerHtml}</table>`).replace(/^<table>|<\/table>$/g, "");
+      node.setAttribute("contenteditable", "false");
+      return node;
+    }
+    static value(node: HTMLElement) {
+      return node.innerHTML;
+    }
+  }
+  Quill.register(TableBlot as never, true);
+  (Quill.import("ui/icons") as Record<string, string>).table =
+    '<svg viewBox="0 0 18 18"><rect class="ql-stroke" x="2" y="3" width="14" height="12" fill="none"/><path class="ql-stroke" d="M2 7h14M2 11h14M9 7v8" fill="none"/></svg>';
+}
+
+function registerBlots(Quill: typeof import("quill").default) {
+  if (blotsRegistered) return;
+  blotsRegistered = true;
+  registerImageWithTitle(Quill);
+  registerTable(Quill);
+}
+
+/** The editor's HTML as it should be stored (without editor-only attributes). */
+function editorHtml(root: HTMLElement) {
+  return root.innerHTML.replace(/(<table\b[^>]*?) contenteditable="false"/g, "$1");
 }
 
 /**
@@ -66,7 +100,7 @@ export function QuillEditor({ value, onChange, placeholder, modules, className, 
     (async () => {
       const Quill = (await import("quill")).default;
       if (cancelled) return;
-      registerImageWithTitle(Quill);
+      registerBlots(Quill);
 
       const q = new Quill(mountEl, {
         theme: "snow",
@@ -83,7 +117,7 @@ export function QuillEditor({ value, onChange, placeholder, modules, className, 
 
       q.on("text-change", () => {
         if (skipEmit.current) return;
-        const html = q.root.innerHTML;
+        const html = editorHtml(q.root);
         const out = html === "<p><br></p>" || html === "<p></p>" ? "" : html;
         onChangeRef.current(out);
       });
@@ -99,7 +133,7 @@ export function QuillEditor({ value, onChange, placeholder, modules, className, 
   useEffect(() => {
     const q = quillRef.current;
     if (!q) return;
-    const cur = q.root.innerHTML;
+    const cur = editorHtml(q.root);
     const norm = (s: string) => (s === "" || s === "<p><br></p>" || s === "<p></p>" ? "" : s);
     if (norm(value) === norm(cur)) return;
     skipEmit.current = true;

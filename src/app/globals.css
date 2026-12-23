@@ -1047,6 +1047,22 @@ textarea:focus-visible {
   color: var(--app-fg);
   line-height: 1.6;
 }
+.admin-quill-editor .ql-editor table {
+  width: 100%;
+  margin: 0.75rem 0;
+  border-collapse: collapse;
+  cursor: pointer;
+}
+.admin-quill-editor .ql-editor th,
+.admin-quill-editor .ql-editor td {
+  border: 1px solid var(--app-hairline);
+  padding: 0.4rem 0.6rem;
+  text-align: left;
+  vertical-align: top;
+}
+.admin-quill-editor .ql-editor table:hover {
+  outline: 2px solid var(--app-hairline);
+}
 .admin-quill-editor .ql-editor.ql-blank::before {
   color: var(--app-muted-fg);
   font-style: normal;
