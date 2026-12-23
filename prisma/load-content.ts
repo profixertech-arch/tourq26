@@ -4,11 +4,11 @@
  *   npx tsx prisma/load-content.ts --section blog            # publish
  *   npx tsx prisma/load-content.ts --section blog --draft    # load as drafts to review first
  *   npx tsx prisma/load-content.ts --section blog --dry      # validate only, no DB writes
- *   npx tsx prisma/load-content.ts --section solutions       # pages that exist are skipped; add --force to overwrite
+ *   npx tsx prisma/load-content.ts --section solutions       # anything that exists is skipped; add --force to overwrite
  *   npx tsx prisma/load-content.ts --section industries      # same options as solutions; also: services
  *   npx tsx prisma/load-content.ts --section casestudies     # always isIllustrative = true
  *   npx tsx prisma/load-content.ts --section testimonials    # real quotes only (prisma/content/testimonials.ts)
- *   ... --only build-erp,build-pos                           # limit to specific slugs
+ *   ... --only build-erp,build-pos                           # limit to specific slugs (solutions, industries, services)
  */
 import { join } from "node:path";
 import { prisma } from "../src/lib/prisma";
@@ -24,6 +24,7 @@ const args = process.argv.slice(2);
 const section = args[args.indexOf("--section") + 1];
 const draft = args.includes("--draft");
 const dry = args.includes("--dry");
+const force = args.includes("--force");
 
 async function loadBlog() {
   const entries = await loadDir<BlogEntry>(join(__dirname, "content/blog"));
@@ -41,6 +42,10 @@ async function loadBlog() {
     });
     const { slug, ...rest } = data;
     if (dry) { console.log(`ok  ${slug}  ${rest.wordCount} words (body+blocks)`); continue; }
+    if (!force && (await prisma.blogPost.findUnique({ where: { slug: slug! }, select: { id: true } }))) {
+      console.log(`skip  ${slug} (exists; use --force to overwrite)`);
+      continue;
+    }
     await prisma.blogPost.upsert({
       where: { slug: slug! },
       create: { slug: slug!, ...rest, blocks: rest.blocks as never } as never,
@@ -86,7 +91,6 @@ async function loadEntityPages(key: keyof typeof ENTITY_SECTIONS) {
     findUnique(a: unknown): Promise<{ id: string; pageId: string | null } | null>;
     update(a: unknown): Promise<unknown>;
   };
-  const force = args.includes("--force");
   const only = args.includes("--only") ? args[args.indexOf("--only") + 1].split(",") : null;
   const entries = (await loadDir<EntityPageEntry>(join(__dirname, "content", cfg.dir))).filter((e) => !only || only.includes(e.slug));
   for (const e of entries) {
@@ -124,7 +128,9 @@ async function loadCaseStudies() {
     const data = { ...rest, readTime: readTimeFromWordCount(countWords(e.body)), isIllustrative: true, coverImage: covers.length ? covers[i % covers.length] : "" };
     if (dry) { console.log(`ok  /case-studies/${slug}  ${countWords(e.body)} words`); continue; }
     const existing = await prisma.caseStudyPost.findUnique({ where: { slug } });
-    if (existing) {
+    if (existing && !force) {
+      console.log(`skip  /case-studies/${slug} (exists; use --force to overwrite)`);
+    } else if (existing) {
       const { coverImage: _keep, ...update } = data; void _keep;
       await prisma.caseStudyPost.update({ where: { slug }, data: update });
       console.log(`updated  /case-studies/${slug}`);

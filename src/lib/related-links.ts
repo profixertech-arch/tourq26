@@ -1,4 +1,5 @@
 import { listPages } from "@/lib/cms/pages";
+import { RETIRED_PATHS } from "@/lib/cms/paths";
 import { servicePages } from "@/data/services-content";
 import { readCaseStudies } from "@/lib/case-studies-content";
 import { readBlogPosts, publishedBlogPosts } from "@/lib/content";
@@ -48,7 +49,7 @@ async function pageTypeGroup(
   try {
     const pages = await listPages({ status: "PUBLISHED", type, take: 20 });
     const links = pages
-      .filter((p) => p.path !== excludePath)
+      .filter((p) => p.path !== excludePath && !(p.path in RETIRED_PATHS))
       .map((p) => ({ title: p.title, description: p.excerpt ?? "", href: p.path }))
       .slice(0, MAX_LINKS_PER_GROUP);
     if (links.length === 0) return null;

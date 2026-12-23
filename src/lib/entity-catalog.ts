@@ -1,4 +1,5 @@
 import { prisma, withDbTimeout } from "@/lib/db";
+import { RETIRED_PATHS } from "@/lib/cms/paths";
 import { servicePages } from "@/data/services-content";
 
 export type EntityCatalogKind = "SERVICE" | "SOLUTION" | "INDUSTRY" | "TECHNOLOGY" | "LOCATION";
@@ -111,6 +112,7 @@ export async function getEntityCatalogCards(kind: EntityCatalogKind): Promise<En
 
     const cards: EntityCatalogCard[] = rows
       .filter((r) => (r.pageId && publishedPageIds.has(r.pageId)) || staticSlugs.has(r.slug))
+      .filter((r) => !(`${ENTITY_HUB_PATH[kind]}/${r.slug}` in RETIRED_PATHS))
       .map((r) => ({
         slug: r.slug,
         title: r.name,

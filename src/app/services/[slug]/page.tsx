@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import MarketingHeader from "@/components/MarketingHeader";
 import Footer from "@/components/Footer";
 import JsonLd from "@/components/JsonLd";
-import { CmsPageView, findPublishedPage } from "@/components/cms/CmsEntityPage";
+import { CmsPageView, findPublishedPage, missingPage } from "@/components/cms/CmsEntityPage";
 import { getServicePage, servicePages, serviceContentToBlocks } from "@/data/services-content";
 import { readSiteContent } from "@/lib/content";
 import { getSiteUrl } from "@/lib/site-url";
@@ -16,7 +15,7 @@ import CategoryContact from "@/components/CategoryContact";
 import { topicForSlug } from "@/lib/contact-topics";
 
 // Safety net: on-demand revalidation covers CMS/site-setting edits, but this bounds
-// staleness to an hour even if a revalidatePath call is ever missed.
+// staleness to a day even if a revalidatePath call is ever missed.
 export const revalidate = 86400;
 
 export async function generateStaticParams() {
@@ -57,7 +56,7 @@ export default async function ServiceDetailPage({
   if (cms) return <CmsPageView page={cms} />;
 
   const page = getServicePage(slug);
-  if (!page) notFound();
+  if (!page) missingPage(`/services/${slug}`);
 
   const [siteUrl, site, relatedGroups] = await Promise.all([
     getSiteUrl(),

@@ -1,5 +1,5 @@
 import type { PageType } from "@prisma/client";
-import { slugify } from "@/lib/slug";
+import { slugify } from "../slug";
 
 /**
  * Pure CMS URL rules — shared by the server (src/lib/cms/pages.ts, sitemap, llms.txt) and the
@@ -96,6 +96,27 @@ export function pagePathError(path: string): string | null {
   return null;
 }
 
+/** Deploy-time permanent redirects for removed pages. Their CMS rows may still be published, so
+ *  listings must skip them too (next.config.ts builds its redirects from this). */
+export const RETIRED_PATHS: Record<string, string> = {
+  "/locations/software-development-company-mumbai": "/locations",
+};
+
+/** Linked from page copy but not published yet. Used only when no page exists, so publishing
+ *  the page takes over without a code change. */
+export const UNPUBLISHED_FALLBACKS: Record<string, string> = {
+  "/services/ai-agent-development": "/services/ai-development",
+  "/services/maintenance-and-support": "/services",
+  "/services/product-engineering": "/services/custom-software-development",
+  "/solutions/build-lms": "/solutions",
+  ...Object.fromEntries(
+    ["react", "next-js", "node-js", "python", "flutter", "aws", "postgresql"].map((s) => [
+      `/technologies/${s}`,
+      "/technologies",
+    ]),
+  ),
+};
+
 /** Pages that should appear in the sitemap, llms.txt and IndexNow pings: published, indexable,
  *  and either self-canonical or with no canonical override. */
 export function isIndexablePage(
@@ -103,6 +124,7 @@ export function isIndexablePage(
   siteUrl: string,
 ): boolean {
   if (page.status !== "PUBLISHED" || !page.path || page.path === "/") return false;
+  if (page.path in RETIRED_PATHS) return false;
   if (page.seo?.robotsIndex === false) return false;
   const canonical = page.seo?.canonical?.trim();
   if (canonical) {
