@@ -31,7 +31,7 @@ export async function generateMetadata({
   const site = await readSiteContent();
   const baseUrl = site.siteUrl.replace(/\/$/, "");
 
-  const cms = await findPublishedPage(`/services/${slug}`, { tolerateDbError: true });
+  const cms = await findPublishedPage(`/services/${slug}`, { tolerateDbError: Boolean(getServicePage(slug)) });
   if (cms) return buildPageMetadata(cms, baseUrl, site.siteName);
 
   const page = getServicePage(slug);
@@ -52,7 +52,7 @@ export default async function ServiceDetailPage({
 }) {
   const { slug } = await params;
 
-  const cms = await findPublishedPage(`/services/${slug}`, { tolerateDbError: true });
+  const cms = await findPublishedPage(`/services/${slug}`, { tolerateDbError: Boolean(getServicePage(slug)) });
   if (cms) return <CmsPageView page={cms} />;
 
   const page = getServicePage(slug);
