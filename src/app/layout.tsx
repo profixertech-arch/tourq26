@@ -7,6 +7,7 @@ import MetaPixel from "@/components/MetaPixel";
 import GoogleAnalytics from "@/components/GoogleAnalytics";
 import AnalyticsClickTracker from "@/components/AnalyticsClickTracker";
 import UtmCapture from "@/components/UtmCapture";
+import ConsentBanner from "@/components/ConsentBanner";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { readBrandContent } from "@/lib/brand-content";
 import { absoluteAssetUrl } from "@/lib/brand-assets";
@@ -185,11 +186,13 @@ export default async function RootLayout({
         </a>
         <JsonLd data={organizationJsonLd} />
         <JsonLd data={websiteJsonLd} />
+        {/* UtmCapture first: GA setup reads the landing page it stores. */}
+        <UtmCapture />
         <MetaPixel />
         <GoogleAnalytics />
         <AnalyticsClickTracker />
-        <UtmCapture />
         {children}
+        <ConsentBanner />
         <FloatingWidgets whatsapp={showWhatsApp} chat={showChatAssistant} leadPopup={leadPopupFlag && contactFormFlag} />
       </body>
     </html>

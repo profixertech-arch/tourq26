@@ -29,7 +29,7 @@ const contactSchema = z.object({
   utmCampaign: optionalText(200),
   utmTerm: optionalText(200),
   utmContent: optionalText(200),
-  landingPage: optionalText(300),
+  landingPage: optionalText(1000),
 });
 
 export async function POST(request: NextRequest) {

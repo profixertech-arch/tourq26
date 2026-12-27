@@ -1,15 +1,14 @@
-"use client";
-
 import Link from "next/link";
-import { track, type AnalyticsEvent } from "@/lib/analytics";
+import type { AnalyticsEvent } from "@/lib/analytics";
 
-/** CTA link that fires an analytics event before navigating (audit, demo/booking, …). */
+/** CTA link with a named event/id. <AnalyticsClickTracker /> reads the data attributes and sends it once. */
 export default function TrackedCtaLink({
   href,
   event,
   ctaId,
   params,
   className,
+  onClick,
   children,
 }: {
   href: string;
@@ -18,10 +17,18 @@ export default function TrackedCtaLink({
   /** Extra analytics params, e.g. `{ product: "torqos" }`. */
   params?: Record<string, unknown>;
   className?: string;
+  onClick?: () => void;
   children: React.ReactNode;
 }) {
   return (
-    <Link href={href} className={className} onClick={() => track(event, { cta_id: ctaId, ...params })}>
+    <Link
+      href={href}
+      className={className}
+      onClick={onClick}
+      data-cta-event={event}
+      data-cta-id={ctaId}
+      data-cta-params={params ? JSON.stringify(params) : undefined}
+    >
       {children}
     </Link>
   );

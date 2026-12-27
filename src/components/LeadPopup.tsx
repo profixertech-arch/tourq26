@@ -7,7 +7,7 @@ import WhatsAppIcon from "@/components/WhatsAppIcon";
 import { PROJECT_TOPICS, buildWhatsAppMessage, topicLabel } from "@/lib/contact-topics";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { readStoredUtmParams } from "@/lib/utm";
-import { track } from "@/lib/analytics";
+import { track, trackLead } from "@/lib/analytics";
 
 /** Seconds on the page before the popup appears. */
 const DELAY_MS = 6000;
@@ -69,7 +69,7 @@ export default function LeadPopup() {
     sessionStorage.setItem(SESSION_KEY, "1");
     returnFocusTo.current = document.activeElement as HTMLElement | null;
     setOpen(true);
-    track("lead_popup_view", { page: window.location.pathname });
+    track("lead_popup_view", { page_path: window.location.pathname });
   }, []);
 
   // Trigger: timer, or desktop exit intent (cursor leaves through the top edge).
@@ -99,7 +99,7 @@ export default function LeadPopup() {
     setOpen(false);
     if (dismissed) {
       writeStored({ dismissedAt: Date.now() });
-      track("lead_popup_dismiss", { page: window.location.pathname });
+      track("lead_popup_dismiss", { page_path: window.location.pathname });
     }
     returnFocusTo.current?.focus?.();
   }, []);
@@ -176,7 +176,7 @@ export default function LeadPopup() {
         const body = (await res.json().catch(() => null)) as { error?: string } | null;
         throw new Error(body?.error || "Something went wrong. Please try again.");
       }
-      track("lead_submitted", { method: "email", form: "popup", topic });
+      trackLead({ form: "popup", method: "email", topic });
       writeStored({ submittedAt: Date.now() });
       setStatus("done");
     } catch (err) {
@@ -199,7 +199,7 @@ export default function LeadPopup() {
     if (!url) return;
     // Synchronous inside the click so popup blockers allow it.
     window.open(url, "_blank", "noopener,noreferrer");
-    track("lead_submitted", { method: "whatsapp", form: "popup", topic });
+    trackLead({ form: "popup", method: "whatsapp", topic });
     writeStored({ submittedAt: Date.now() });
     if (EMAIL_RE.test(email.trim())) void saveLead(true).catch(() => {});
     setStatus("done");

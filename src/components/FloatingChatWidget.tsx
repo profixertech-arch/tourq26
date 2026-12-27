@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { Spinner } from "@/components/Spinner";
+import { track } from "@/lib/analytics";
 
 type ChatMessage = { role: "user" | "assistant"; content: string; isGreeting?: boolean };
 
@@ -264,12 +265,15 @@ export default function FloatingChatWidget() {
 
   function openChat() {
     setOpen(true);
+    track("chat_open");
     dismissTeaser();
   }
 
   async function sendMessage(text: string, opts?: { isSuggestion?: boolean }) {
     if (!text || sending) return;
 
+    // Never the message itself: it may contain personal data.
+    track("chat_message_sent", { is_suggestion: Boolean(opts?.isSuggestion) });
     setError(null);
     setInput("");
     const nextMessages: ChatMessage[] = [...messages, { role: "user", content: text }];

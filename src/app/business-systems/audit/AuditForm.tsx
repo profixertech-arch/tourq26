@@ -1,7 +1,7 @@
 "use client";
 
 import FormField from "@/components/FormField";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CONTACT_EMAIL } from "@/lib/contact-topics";
 import {
@@ -15,8 +15,7 @@ import {
 import { MAX_MESSAGE_LENGTH } from "@/lib/business-systems/schema";
 import { SingleSelectGrid, MultiSelectGrid } from "./OptionGrid";
 import { readStoredUtmParams } from "@/lib/utm";
-import { track, type AnalyticsEvent } from "@/lib/analytics";
-import { trackPixelEvent } from "@/lib/meta-pixel";
+import { track, trackLead, type AnalyticsEvent } from "@/lib/analytics";
 
 type FormState = {
   businessType: string;
@@ -102,11 +101,20 @@ export default function AuditForm() {
   const [status, setStatus] = useState<"idle" | "submitting" | "error">("idle");
   const [errorMessage, setErrorMessage] = useState("");
 
+  // Each funnel event is sent once per form load, so going Back and forward doesn't inflate steps.
+  const sentEvents = useRef(new Set<AnalyticsEvent>());
+  const trackOnce = (event: AnalyticsEvent) => {
+    if (sentEvents.current.has(event)) return;
+    sentEvents.current.add(event);
+    track(event);
+  };
+
   useEffect(() => {
-    track("audit_form_start");
+    track(STEP_EVENTS[0]);
   }, []);
 
   const setField = <K extends keyof FormState>(key: K) => (value: FormState[K]) => {
+    trackOnce("audit_form_start"); // first answer, not page load
     setData((p) => ({ ...p, [key]: value }));
     setErrors((p) => (p[key] ? { ...p, [key]: undefined } : p));
   };
@@ -120,7 +128,7 @@ export default function AuditForm() {
     setErrors({});
     const nextStep = step + 1;
     setStep(nextStep);
-    track(STEP_EVENTS[nextStep]);
+    trackOnce(STEP_EVENTS[nextStep]);
   };
 
   const goBack = () => {
@@ -131,7 +139,6 @@ export default function AuditForm() {
   const handleSubmit = async () => {
     setStatus("submitting");
     setErrorMessage("");
-    track("audit_form_complete");
 
     const utm = readStoredUtmParams();
     try {
@@ -170,8 +177,15 @@ export default function AuditForm() {
         );
         return;
       }
-      track("lead_submitted");
-      trackPixelEvent("Lead");
+      track("audit_form_complete");
+      trackLead({
+        form: "audit",
+        method: "form",
+        business_type: data.businessType,
+        team_size: data.teamSize,
+        budget: data.budget,
+        timeline: data.timeline,
+      });
       router.push("/business-systems/audit/success");
     } catch {
       setStatus("error");

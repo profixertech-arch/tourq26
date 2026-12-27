@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { track } from "@/lib/analytics";
+import TrackedCtaLink from "@/components/marketing/TrackedCtaLink";
 import { trackPixelEvent } from "@/lib/meta-pixel";
 
 export default function SuccessActions({ whatsappUrl }: { whatsappUrl: string }) {
@@ -12,22 +11,21 @@ export default function SuccessActions({ whatsappUrl }: { whatsappUrl: string })
           href={whatsappUrl}
           target="_blank"
           rel="noopener noreferrer"
-          onClick={() => track("whatsapp_click")}
           className="btn-base btn-outline"
         >
           Chat on WhatsApp
         </a>
       ) : null}
-      <Link
+      <TrackedCtaLink
         href="/contact"
-        onClick={() => {
-          track("booking_click");
-          trackPixelEvent("Schedule");
-        }}
+        event="booking_click"
+        ctaId="audit-success"
+        // "Schedule" would tell Meta a meeting was booked; this only opens the contact page.
+        onClick={() => trackPixelEvent("Contact")}
         className="btn-base btn-primary"
       >
         Book a Call
-      </Link>
+      </TrackedCtaLink>
     </div>
   );
 }

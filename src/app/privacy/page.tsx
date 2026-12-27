@@ -8,7 +8,7 @@ import { getSiteUrl } from "@/lib/site-url";
 import { breadcrumbListJsonLd, socialMeta, INDEXABLE_ROBOTS } from "@/lib/seo";
 
 /** Bump when the policy text actually changes (not on every render). */
-const LEGAL_LAST_UPDATED = "11 December 2026";
+const LEGAL_LAST_UPDATED = "27 December 2026";
 
 export async function generateMetadata(): Promise<Metadata> {
   const baseUrl = await getSiteUrl();
@@ -59,10 +59,20 @@ export default async function PrivacyPage() {
             Cookies and analytics
           </h2>
           <p className="mt-2 text-muted-foreground leading-relaxed">
-            This site does not load third-party analytics, advertising, or session-recording cookies. We may use strictly
-            necessary cookies to keep the site functional (for example, to remember UI state between page loads). If we
-            introduce any optional analytics in the future, this policy will be updated and consent will be requested up
-            front before any data is collected.
+            If you accept optional cookies, we use Google Analytics 4 to understand how the site is used (pages viewed,
+            buttons clicked, and whether a form was submitted) and may use the Meta Pixel and Google advertising signals to
+            measure our ads. These services set cookies such as <code>_ga</code> and <code>_fbp</code> and receive your IP
+            address and browser details. We do not send them your name, email, phone number, or message text. Nothing from
+            them loads unless you accept, and declining does not limit the site.
+          </p>
+          <p className="mt-4 text-muted-foreground leading-relaxed">
+            You can change your choice at any time with “Cookie settings” in the footer. Withdrawing consent stops the tags
+            and removes their cookies from this site.
+          </p>
+          <p className="mt-4 text-muted-foreground leading-relaxed">
+            Separately, we use your browser&apos;s storage to remember your cookie choice, keep the site working (for
+            example, an open chat or a dismissed popup), and note for your current visit which page, link, or campaign
+            brought you here. If you send us an enquiry, that visit source is saved with it.
           </p>
           <h2 className="mt-8 font-display text-lg font-semibold text-foreground">
             How we use it

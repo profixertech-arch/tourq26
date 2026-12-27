@@ -1,13 +1,14 @@
 "use client";
 
 /**
- * Site-wide UTM attribution. Captured once per browser session (first touch wins) from the
- * URL query string and persisted in sessionStorage, so any lead form on the site can attach
- * it to a submission regardless of which page the visitor landed on or navigated through
- * before converting. Used by every lead form (contact, business-systems audit).
+ * Site-wide campaign attribution for lead records. Captured on page load and kept in sessionStorage,
+ * so any lead form can attach it whichever page the visitor converts on. The most recent campaign
+ * landing in the session wins (as in GA4); untagged page loads never overwrite it.
  */
 
 const STORAGE_KEY = "torq_utm";
+const CAMPAIGN_PARAMS = /^(utm_\w+|gclid|gbraid|wbraid|dclid|msclkid|fbclid)$/;
+const SEARCH_ENGINES = /(^|\.)(google|bing|yahoo|duckduckgo|ecosia|yandex|baidu)\./;
 
 export type StoredUtm = {
   utmSource?: string;
@@ -18,29 +19,50 @@ export type StoredUtm = {
   landingPage?: string;
 };
 
-/** Call once per page load (e.g. from a root-layout client component). No-ops on subsequent
- * navigations once first-touch UTM values are stored, so later direct/organic visits within
- * the same session don't overwrite the original attribution. */
+export function hasCampaignParams(search: string): boolean {
+  return [...new URLSearchParams(search)].some(([key, value]) => CAMPAIGN_PARAMS.test(key) && Boolean(value));
+}
+
+/** Source/medium for visits without UTMs: ad-click IDs first, then the external referrer. */
+function inferSource(params: URLSearchParams, referrer: string, host: string): Pick<StoredUtm, "utmSource" | "utmMedium"> {
+  if (["gclid", "gbraid", "wbraid"].some((k) => params.get(k))) return { utmSource: "google", utmMedium: "cpc" };
+  if (params.get("msclkid")) return { utmSource: "bing", utmMedium: "cpc" };
+  let from = "";
+  try {
+    from = new URL(referrer).hostname.replace(/^www\./, "");
+  } catch {
+    /* no referrer: direct */
+  }
+  if (!from || from === host.replace(/^www\./, "")) return {};
+  // gemini.google.com, mail.google.com etc. are referrals, not search.
+  const isSearch = SEARCH_ENGINES.test(from) && !/^(gemini|mail|docs|meet|calendar|copilot)\./.test(from);
+  return { utmSource: from, utmMedium: isSearch ? "organic" : "referral" };
+}
+
+export function parseAttribution(url: { pathname: string; search: string; hostname: string }, referrer: string): StoredUtm {
+  const params = new URLSearchParams(url.search);
+  const get = (key: string) => params.get(key) || undefined;
+  const tagged = Boolean(get("utm_source"));
+  return {
+    ...(tagged ? {} : inferSource(params, referrer, url.hostname)),
+    ...(tagged ? { utmSource: get("utm_source") } : {}),
+    ...(get("utm_medium") ? { utmMedium: get("utm_medium") } : {}),
+    utmCampaign: get("utm_campaign"),
+    utmTerm: get("utm_term"),
+    utmContent: get("utm_content"),
+    landingPage: `${url.pathname}${url.search}`,
+  };
+}
+
+/** Call once per page load (from <UtmCapture /> in the root layout). */
 export function captureUtmParams(): void {
   if (typeof window === "undefined") return;
-  const params = new URLSearchParams(window.location.search);
-  const next: StoredUtm = {
-    utmSource: params.get("utm_source") ?? undefined,
-    utmMedium: params.get("utm_medium") ?? undefined,
-    utmCampaign: params.get("utm_campaign") ?? undefined,
-    utmTerm: params.get("utm_term") ?? undefined,
-    utmContent: params.get("utm_content") ?? undefined,
-    landingPage: `${window.location.pathname}${window.location.search}`,
-  };
-  const hasAnyUtm = Object.entries(next).some(([key, value]) => key !== "landingPage" && Boolean(value));
-  if (!hasAnyUtm) {
-    // Still record a landing page on true first touch so attribution isn't empty for direct/organic traffic.
-    if (!readStoredUtmParams()) {
-      window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    }
-    return;
+  if (!hasCampaignParams(window.location.search) && readStoredUtmParams()) return;
+  try {
+    window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(parseAttribution(window.location, document.referrer)));
+  } catch {
+    /* storage unavailable (private mode): leads are saved without attribution */
   }
-  window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next));
 }
 
 export function readStoredUtmParams(): StoredUtm | null {

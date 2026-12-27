@@ -1,38 +1,25 @@
 "use client";
 
-import Script from "next/script";
+import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-
-const GA_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim();
+import { initGoogleAnalytics } from "@/lib/analytics";
+import { useConsent } from "@/lib/consent";
 
 /**
- * Google Analytics 4 (gtag.js). Renders nothing unless NEXT_PUBLIC_GA_MEASUREMENT_ID is a valid
- * `G-…` measurement ID — inert until configured, same pattern as MetaPixel. Never loads on /admin.
- *
- * - `gtag('config')` sends the first page_view; GA4 Enhanced Measurement ("page changes based on
- *   browser history events", on by default) covers Next.js client-side navigation.
- * - Custom events go through `track()` in src/lib/analytics.ts, which forwards to `window.gtag`.
- * - The origins this needs are allow-listed in src/lib/csp.ts.
- *
- * `NEXT_PUBLIC_*` is inlined at build time: set it on the host and redeploy. Don't set it in local
- * `.env` unless you want dev traffic in your reports.
+ * Starts Google Analytics 4 once the visitor consents. Inert until NEXT_PUBLIC_GA_MEASUREMENT_ID is a
+ * valid `G-…` ID (inlined at build time: set it on the host and redeploy). Setup lives in
+ * src/lib/analytics.ts; the origins it needs are allow-listed in src/lib/csp.ts.
  */
 export default function GoogleAnalytics() {
   const pathname = usePathname();
-  if (!GA_ID || !/^G-[A-Z0-9]+$/.test(GA_ID) || pathname?.startsWith("/admin")) return null;
+  const consent = useConsent();
 
-  return (
-    <>
-      <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} strategy="afterInteractive" />
-      <Script id="ga4-init" strategy="afterInteractive">
-        {`
-          window.dataLayer = window.dataLayer || [];
-          function gtag(){dataLayer.push(arguments);}
-          window.gtag = gtag;
-          gtag('js', new Date());
-          gtag('config', '${GA_ID}');
-        `}
-      </Script>
-    </>
-  );
+  useEffect(() => {
+    // Google's documented kill switch: covers client-side navigation into /admin after gtag has loaded.
+    const id = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim();
+    if (id) (window as unknown as Record<string, boolean>)[`ga-disable-${id}`] = Boolean(pathname?.startsWith("/admin"));
+    initGoogleAnalytics();
+  }, [pathname, consent]);
+
+  return null;
 }

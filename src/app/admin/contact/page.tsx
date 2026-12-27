@@ -37,9 +37,10 @@ export default async function AdminContactPage() {
                 {s.company ? ` · ${s.company}` : null}
               </p>
               <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">{s.message}</p>
-              {s.source || s.medium || s.campaign ? (
+              {s.source || s.medium || s.campaign || s.landingPage ? (
                 <p className="mono-label mt-1.5 text-muted-foreground">
-                  {[s.source, s.medium, s.campaign].filter(Boolean).join(" / ")}
+                  {[s.source, s.medium, s.campaign].filter(Boolean).join(" / ") || "direct"}
+                  {s.landingPage ? <span className="break-all normal-case"> · landed on {s.landingPage}</span> : null}
                 </p>
               ) : null}
             </>

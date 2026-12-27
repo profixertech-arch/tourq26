@@ -21,11 +21,13 @@ const ORIGINS = {
   connect: [
     "https://www.facebook.com",
     "https://connect.facebook.net",
-    // GA4: collection endpoints (incl. regional ones) + the gtag loader.
-    "https://www.google-analytics.com",
+    // GA4 per https://developers.google.com/tag-platform/security/guides/csp — collection endpoints
+    // (analytics.google.com is one, hence *.google.com), the gtag loader, and Ads-linked properties.
     "https://*.google-analytics.com",
-    "https://*.analytics.google.com",
+    "https://*.google.com",
     "https://*.googletagmanager.com",
+    "https://*.g.doubleclick.net",
+    "https://pagead2.googlesyndication.com",
   ],
   frame: ["https://www.youtube-nocookie.com", "https://www.youtube.com"],
 };

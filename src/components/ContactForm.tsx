@@ -5,7 +5,7 @@ import { useState } from "react";
 import { MAX_CONTACT_MESSAGE_LENGTH } from "@/lib/constants";
 import { readStoredUtmParams } from "@/lib/utm";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
-import { track } from "@/lib/analytics";
+import { trackLead } from "@/lib/analytics";
 import WhatsAppIcon from "@/components/WhatsAppIcon";
 import {
   CONTACT_CATEGORIES,
@@ -131,7 +131,7 @@ export default function ContactForm({
     if (!url) return sendEmail();
     // Must happen synchronously inside the click so popup blockers allow it.
     window.open(url, "_blank", "noopener,noreferrer");
-    track("lead_submitted", { method: "whatsapp", form: "contact" });
+    trackLead({ form: "contact", method: "whatsapp", topic: formData.topic || undefined, category });
     setWaLink(url);
     setStatus("wa-opened");
     // Also keep a record when we have an email (best-effort; never blocks the WhatsApp hand-off).
@@ -155,7 +155,7 @@ export default function ContactForm({
         );
         return;
       }
-      track("lead_submitted", { method: "email", form: "contact" });
+      trackLead({ form: "contact", method: "email", topic: formData.topic || undefined, category });
       setStatus("email-sent");
     } catch {
       setStatus("error");
@@ -199,9 +199,11 @@ export default function ContactForm({
         </div>
         <div className="flex flex-wrap gap-3">
           {wa ? (
-            <a href={waLink} target="_blank" rel="noopener noreferrer" className="btn-base btn-primary">
+            // Not an <a>: GA4 Enhanced Measurement reports the full URL of outbound links, and this one
+            // contains the visitor's name, contact details and message.
+            <button type="button" onClick={() => window.open(waLink, "_blank", "noopener,noreferrer")} className="btn-base btn-primary">
               WhatsApp didn&rsquo;t open? Tap here
-            </a>
+            </button>
           ) : null}
           <button type="button" onClick={reset} className="btn-base btn-outline">
             Send another message

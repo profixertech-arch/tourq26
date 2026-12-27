@@ -29,6 +29,7 @@ export function StickyMobileCta({ href, label = "Book a free call" }: { href: st
     >
       <Link
         href={href}
+        data-cta-id="sticky-mobile"
         tabIndex={show ? 0 : -1}
         className="btn-base btn-primary w-full justify-center shadow-lg"
       >

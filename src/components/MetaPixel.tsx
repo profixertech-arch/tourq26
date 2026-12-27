@@ -1,48 +1,17 @@
 "use client";
 
-import Script from "next/script";
+import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-
-const PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID;
+import { useConsent } from "@/lib/consent";
+import { initMetaPixel } from "@/lib/meta-pixel";
 
 /**
- * Meta Pixel base code. Renders nothing when NEXT_PUBLIC_META_PIXEL_ID isn't set — inert until
- * a real Pixel ID is added to env, no other code change needed. Fires PageView automatically;
- * ViewContent/Lead/Schedule are fired explicitly from src/lib/meta-pixel.ts call sites.
- *
- * Never loads on /admin: admins aren't marketing traffic, and admin pages run a strict nonce CSP
- * (src/lib/csp.ts) that would block this inline snippet anyway.
+ * Starts the Meta Pixel once the visitor consents. Inert until NEXT_PUBLIC_META_PIXEL_ID is set, and
+ * never on /admin. There is no <noscript> image on purpose: it would fire without consent.
  */
 export default function MetaPixel() {
   const pathname = usePathname();
-  if (!PIXEL_ID || pathname?.startsWith("/admin")) return null;
-
-  return (
-    <>
-      <Script id="meta-pixel-base" strategy="afterInteractive">
-        {`
-          !function(f,b,e,v,n,t,s)
-          {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-          n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-          if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-          n.queue=[];t=b.createElement(e);t.async=!0;
-          t.src=v;s=b.getElementsByTagName(e)[0];
-          s.parentNode.insertBefore(t,s)}(window, document,'script',
-          'https://connect.facebook.net/en_US/fbevents.js');
-          fbq('init', '${PIXEL_ID}');
-          fbq('track', 'PageView');
-        `}
-      </Script>
-      <noscript>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          height="1"
-          width="1"
-          alt=""
-          style={{ display: "none" }}
-          src={`https://www.facebook.com/tr?id=${PIXEL_ID}&ev=PageView&noscript=1`}
-        />
-      </noscript>
-    </>
-  );
+  const consent = useConsent();
+  useEffect(() => initMetaPixel(), [pathname, consent]);
+  return null;
 }

@@ -10,6 +10,14 @@ import {
 
 export const MAX_MESSAGE_LENGTH = 2000;
 
+/** Tracking metadata is truncated, never rejected: a long ad URL must not cost us the lead. */
+const attributionText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => (v ? v.slice(0, max) : undefined));
+
 /**
  * Authoritative server-side validation for POST /api/business-systems/audit. The client's
  * per-step validation is UX-only — this schema is what actually gates a DB write.
@@ -37,11 +45,11 @@ export const auditLeadSchema = z.object({
   // Honeypot — must arrive empty. Named to look like a real field to naive bots.
   website: z.string().max(500).optional().or(z.literal("")),
 
-  utmSource: z.string().trim().max(200).optional(),
-  utmMedium: z.string().trim().max(200).optional(),
-  utmCampaign: z.string().trim().max(200).optional(),
-  utmTerm: z.string().trim().max(200).optional(),
-  utmContent: z.string().trim().max(200).optional(),
-  landingPage: z.string().trim().max(300).optional(),
+  utmSource: attributionText(200),
+  utmMedium: attributionText(200),
+  utmCampaign: attributionText(200),
+  utmTerm: attributionText(200),
+  utmContent: attributionText(200),
+  landingPage: attributionText(1000),
 });
 

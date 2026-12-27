@@ -2,6 +2,7 @@ import Link from "next/link";
 import { readFooterContent } from "@/lib/footer-content";
 import { readBrandContent } from "@/lib/brand-content";
 import { filterAvailableLinks } from "@/lib/nav-content";
+import { CookieSettingsButton } from "@/components/ConsentBanner";
 
 /**
  * Footer (DESIGN.md → footer + footer-wordmark-banner).
@@ -84,6 +85,7 @@ export default async function Footer() {
           <p className="mono-label text-muted-foreground">
             © {year} TORQ STUDIO · ALL RIGHTS RESERVED
           </p>
+          <CookieSettingsButton className="mono-label self-start text-muted-foreground underline-offset-4 hover:text-foreground hover:underline sm:self-auto" />
           <p className="mono-label text-muted-foreground">
             {tagline}
           </p>
